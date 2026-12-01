@@ -320,7 +320,7 @@ MonoBehaviour:
   minY: -50
   maxY: 50
   groundY: 0
-  groundWidth: 200
+  groundWidth: 100
   groundDepth: 1
   startHealth: 3
   maxHealth: 5
@@ -333,13 +333,13 @@ MonoBehaviour:
   enemyMinPatrol: 3
   enemyMaxPatrol: 8
   hazardMaterial: {fileID: 2100000, guid: 347fbc698271cbd418195c052bc4414a, type: 2}
-  wallCount: 6
-  platformCount: 6
-  hazardCount: 4
+  wallCount: 20
+  platformCount: 30
+  hazardCount: 6
   goalMaterial: {fileID: 2100000, guid: d5ec24f1642156b4eba33f4954789f66, type: 2}
   goalScale: {x: 3, y: 6, z: 1}
   goalEdgeMargin: 5
-  goalClearZone: 15
+  goalClearZone: 5
 --- !u!4 &341189991
 Transform:
   m_ObjectHideFlags: 0

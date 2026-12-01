@@ -8,15 +8,14 @@ using UnityEngine;
 public class ObstacleManager
 {
     private const float HazardHeightScale = 0.5f;
-    private const float Padding = 4f;
     private const float PlatformPadding = 0.5f;
-    private const int MaxAttempts = 40;
+    private const float Padding = 3f;
+    private const int MaxAttempts = 100;
 
     private const float PlatformGap = 1.5f;
+    private const int PlatformTiers = 2;
+    private readonly List<Vector2>[] platformTiers = { new List<Vector2>(), new List<Vector2>() };
 
-    private readonly List<Vector2> platformBlocked = new List<Vector2>();
-
-    // Hazards are drawn separately so they can have their own color.
     public List<Matrix4x4> HazardMatrices { get; } = new List<Matrix4x4>();
 
     private readonly List<AABBBounds> hazardBounds = new List<AABBBounds>();
@@ -77,19 +76,26 @@ public class ObstacleManager
 
     public void SpawnPlatforms(int count, float minX, float maxX, float groundTopY, float z)
     {
+        int placed = 0;
+
         for (int i = 0; i < count; i++)
         {
-            float minScaleRange = 3f;
-            float maxScaleRange = 6f;
-            Vector3 scale = new Vector3(Random.Range(minScaleRange, maxScaleRange), 1f, 1f);
+            int tier = Random.Range(0, PlatformTiers);
+            Vector3 scale = new Vector3(Random.Range(3f, 6f), 1f, 1f);
             float halfWidth = boxSize.x * scale.x * 0.5f;
 
-            if (!TryFindPlatformX(minX, maxX, halfWidth, out float x)) continue;
-            platformBlocked.Add(new Vector2(x - halfWidth, x + halfWidth));
+            if (!TryFindPlatformX(minX, maxX, halfWidth, platformTiers[tier], out float x)) continue;
+            platformTiers[tier].Add(new Vector2(x - halfWidth, x + halfWidth));
 
-            float clearance = Random.Range(1.5f, 3.5f);
+            float clearance = tier == 0 ? Random.Range(1.5f, 2.5f) : Random.Range(4.5f, 5f);
             float y = groundTopY + clearance + boxSize.y * scale.y * 0.5f;
             world.AddObstacle(new Vector3(x, y, z), scale);
+            placed++;
+        }
+
+        if (placed < count)
+        {
+            Debug.LogWarning($"Only placed {placed} of {count} platforms. Widen Min X / Max X or lower the count.");
         }
     }
 
@@ -123,14 +129,14 @@ public class ObstacleManager
         return false;
     }
 
-    private bool TryFindPlatformX(float minX, float maxX, float halfWidth, out float x)
+    private bool TryFindPlatformX(float minX, float maxX, float halfWidth, List<Vector2> sameTier, out float x)
     {
         for (int attempt = 0; attempt < MaxAttempts; attempt++)
         {
             float candidate = Random.Range(minX + halfWidth, maxX - halfWidth);
 
             bool clearOfWallsAndHazards = IsFree(candidate, halfWidth, PlatformPadding);
-            bool clearOfPlatforms = IsFreeOf(platformBlocked, candidate, halfWidth, PlatformGap);
+            bool clearOfPlatforms = IsFreeOf(sameTier, candidate, halfWidth, PlatformGap);
 
             if (clearOfWallsAndHazards && clearOfPlatforms)
             {
