@@ -127,4 +127,10 @@ public class CollisionManager : MonoBehaviour
         }
         return false;
     }
+
+    public void Clear()
+    {
+        _colliders.Clear();
+        nextID = 0;
+    }
 }

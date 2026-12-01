@@ -1,5 +1,5 @@
 using UnityEngine;
-
+using TMPro;
 // Only job: read Inspector settings, build the pieces (mesh, world, player, renderer),
 // and drive them from Start()/Update(). See GameplaySystems_README.md for how they fit together.
 public class EnhancedMeshGenerator : MonoBehaviour
@@ -74,18 +74,32 @@ public class EnhancedMeshGenerator : MonoBehaviour
     public Vector3 goalScale = new Vector3(3f, 6f, 1f);
     public float goalEdgeMargin = 5f; 
     public float goalClearZone = 15f;
+    
+    public float timer = 120f;
 
     private GoalManager goal;
     private InstancedBoxRenderer goalRenderer;
     private bool gameWon;
+    private bool gameLost;
+    
+
+    [Header("UI")]
+    public TextMeshProUGUI livesText;
+    public GameObject winScreen;
+    public GameObject loseScreen;
+    public TextMeshProUGUI timerText;
 
     void Start()
     {
         SetupCamera();
+        winScreen?.SetActive(false);
+        loseScreen?.SetActive(false);
+        
 
         Mesh mesh = CubeMeshBuilder.Build(width, height, depth);
         boxRenderer = new InstancedBoxRenderer(mesh, material);
 
+        CollisionManager.Instance.Clear();
         world = new BoxWorld(width, height, depth);
 
         float playerStartX = -groundWidth * 0.5f + playerSpawnMargin;
@@ -125,21 +139,25 @@ public class EnhancedMeshGenerator : MonoBehaviour
         enemyRenderer = new InstancedBoxRenderer(mesh, enemyMaterial != null ? enemyMaterial : material);
     }
 
-    void Update()
+    private void Update()
     {
         float dt = Time.deltaTime;
         Vector3 boxSize = new Vector3(width, height, depth);
-
+        UIElements();
         if (!gameWon)
         {
-            health.Tick(dt);
-            player.Tick(dt);
-            powerUps.Tick(player.Position, boxSize);
-            enemies.Tick(dt, player, boxSize);
-            obstacles.Tick(player.Position, boxSize);
+            if (!gameLost)
+            {
+                health.Tick(dt);
+                player.Tick(dt);
+                powerUps.Tick(player.Position, boxSize);
+                enemies.Tick(dt, player, boxSize);
+                obstacles.Tick(player.Position, boxSize);
+            }
 
             goal.Tick(player.Position, boxSize);
             if (goal.Reached) gameWon = true;
+            if (health.Health <= 0) gameLost = true;
         }
 
         boxRenderer.Render(world.Matrices);
@@ -179,15 +197,26 @@ public class EnhancedMeshGenerator : MonoBehaviour
         world.AddRandomBox(new Vector2(minX, maxX), new Vector2(minY, maxY), constantZPosition);
     }
 
-
-    void OnGUI()
+    private void UIElements()
     {
-        if (health != null) GUI.Label(new Rect(10, 10, 200, 30), "Lives: " + health.Health);
-
+        if (livesText != null) livesText.text = "Lives: " + health.Health;
         if (gameWon)
         {
-            GUIStyle style = new GUIStyle(GUI.skin.label) { fontSize = 48, alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(0, 0, Screen.width, Screen.height), "YOU WIN!", style);
+            if (winScreen != null) winScreen.SetActive(true);
         }
-    }
+        else if (gameLost)
+        {
+            if (loseScreen != null) loseScreen.SetActive(true);
+        }
+
+        if (timer <= 0f && !gameWon && !gameLost)
+        {
+            gameLost = true;
+        }
+        else
+        {
+            timer -= Time.deltaTime;
+            if (timerText != null) timerText.text = "Time: " + Mathf.CeilToInt(timer).ToString();
+        }
+    } 
 }
