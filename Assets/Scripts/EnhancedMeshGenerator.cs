@@ -25,6 +25,8 @@ public class EnhancedMeshGenerator : MonoBehaviour
     public float maxX = 50f;
     public float minY = -50f;
     public float maxY = 50f;
+    public float playerSpawnMargin = 5f;
+    public float playerClearZone = 6f;
 
     [Header("Ground")]
     public float groundY = -20f;
@@ -86,7 +88,8 @@ public class EnhancedMeshGenerator : MonoBehaviour
 
         world = new BoxWorld(width, height, depth);
 
-        Vector3 playerStart = new Vector3(0, 10, constantZPosition);
+        float playerStartX = -groundWidth * 0.5f + playerSpawnMargin;
+        Vector3 playerStart = new Vector3(playerStartX, 10, constantZPosition);
         world.CreatePlayer(playerStart);
         world.CreateGround(new Vector3(0, groundY, constantZPosition), groundWidth, groundDepth);
         world.SpawnRandomBoxes(instanceCount - 2, new Vector2(minX, maxX), new Vector2(groundY + 10f, maxY), constantZPosition);
@@ -107,7 +110,7 @@ public class EnhancedMeshGenerator : MonoBehaviour
         float clearHalfWidth = goal.HalfWidth + goalClearZone;
 
         obstacles = new ObstacleManager(world, boxSize, health);
-        obstacles.ReserveSpawnArea(5f);
+        obstacles.ReserveArea(playerStartX, playerClearZone);
         obstacles.ReserveArea(goal.CenterX, clearHalfWidth);
         obstacles.SpawnWalls(wallCount, minX, maxX, groundTop, constantZPosition);
         obstacles.SpawnHazards(hazardCount, minX, maxX, groundTop, constantZPosition);
@@ -116,8 +119,9 @@ public class EnhancedMeshGenerator : MonoBehaviour
 
         enemies = new EnemyManager(boxSize, health);
         enemies.AddKeepOut(goal.CenterX, clearHalfWidth);
+        enemies.AddKeepOut(playerStartX, playerClearZone);
         enemies.SpawnOnGround(enemyCount, minX, maxX, groundTop, constantZPosition,
-                            enemyMinSpeed, enemyMaxSpeed, enemyMinPatrol, enemyMaxPatrol, 5f);
+                            enemyMinSpeed, enemyMaxSpeed, enemyMinPatrol, enemyMaxPatrol, 0f);
         enemyRenderer = new InstancedBoxRenderer(mesh, enemyMaterial != null ? enemyMaterial : material);
     }
 
